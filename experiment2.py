@@ -401,30 +401,7 @@ def run(results_dir, selected=None):
 
         datasets = load_data(config)
 
-        saved_model = results_dir / "experiment2_simple_cnn_model.keras"
-        saved_history = results_dir / "experiment2_simple_cnn_history.csv"
-
-        if (
-            variant == "simple_cnn_rgb64"
-            and saved_model.exists()
-            and saved_history.exists()
-        ):
-            print("Loading previously trained simple CNN...", flush=True)
-
-            model = keras.models.load_model(saved_model)
-
-            history = keras.callbacks.History()
-            history.history = pd.read_csv(saved_history).to_dict(
-                orient="list"
-            )
-
-            train_time = 704.6976
-
-        else:
-            model, history, train_time = train_model(
-                config,
-                datasets
-            )
+        model, history, train_time = train_model(config, datasets)
 
         save_model_artifacts(
             model,
