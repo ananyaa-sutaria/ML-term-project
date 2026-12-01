@@ -5,3 +5,7 @@ data/
 __pycache__/
 .DS_Store
 processed/asl_quality.csv
+
+
+#Ignore vscode AI rules
+.github\instructions\codacy.instructions.md

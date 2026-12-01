@@ -1,0 +1,8 @@
+condition,value,count,errors,error_rate
+lighting,bright,2950,1182,0.4006779661016949
+lighting,dim,2975,1792,0.6023529411764705
+lighting,normal,2950,945,0.32033898305084746
+blur_flag,False,8864,3919,0.4421254512635379
+blur_flag,True,11,0,0.0
+confusable_hash,False,8341,3471,0.416137153818487
+confusable_hash,True,534,448,0.8389513108614233

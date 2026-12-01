@@ -156,6 +156,23 @@ See the completed run's [error analysis](results/experiment1/error_analysis.md).
 
 To rebuild the manifest: `python make_manifest.py` (runs the leak checks and fails if the split is not clean).
 
+### Experiment 1 with pretrained CNN features
+
+Run `python experiment1_cnn_features.py` to repeat the six classifier/size combinations
+using frozen ImageNet MobileNetV2 features instead of HOG and color histograms. The
+same 64x64 images and manifest splits are used; the 1,280 pooled features are extracted
+once per split. Logistic regression and random forest retain the original settings.
+For speed, the linear SVM is approximated with an SGD squared-hinge classifier rather
+than the baseline's exact LinearSVC solver; its regularization is set to `1 / n_train`.
+It is a different optimizer, so the comparison changes both features and SVM fitting.
+ImageNet weights are downloaded on first use. The output directory
+defaults to `results/experiment1_cnn_features_sgd/` and must not already exist; select a
+different directory with `--output-dir`. Reports and `comparison.csv` contain validation
+and test metrics, classifier training time, and batch-one CPU inference time including
+CNN extraction. Extraction time is recorded separately in the reports. The saved
+joblib files contain classifiers that accept CNN feature vectors, not image wrappers.
+The comparison in `final_submission.ipynb` joins these results to the HOG baseline.
+
 
 ## Experiment 2: CNN and Transfer Learning
 
