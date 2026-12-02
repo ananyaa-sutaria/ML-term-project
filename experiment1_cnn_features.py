@@ -8,6 +8,7 @@ from pathlib import Path
 import joblib
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 import sklearn
 import tensorflow as tf
 from sklearn.linear_model import SGDClassifier
@@ -161,7 +162,39 @@ def run(output_dir, batch_size=128):
             pd.DataFrame(rows).to_csv(output_dir / "comparison.csv", index=False)
             print(f"{run_id}: validation={reports['val']['accuracy']:.4f}, "
                   f"test={result['accuracy']:.4f}", flush=True)
-    return pd.DataFrame(rows)
+    table = pd.DataFrame(rows)
+    labels = table["model"] + "\n" + table["training_size"]
+    positions = np.arange(len(table))
+    fig, axes = plt.subplots(1, 3, figsize=(18, 5))
+    for offset, (column, label) in enumerate((
+        ("test_accuracy", "Accuracy"),
+        ("test_macro_precision", "Macro precision"),
+        ("test_macro_recall", "Macro recall"),
+        ("test_macro_f1", "Macro F1"),
+    )):
+        axes[0].bar(
+            positions + (offset - 1.5) * 0.2,
+            table[column],
+            width=0.2,
+            label=label,
+        )
+    axes[0].set_xticks(positions, labels)
+    axes[0].set_ylim(0, 1)
+    axes[0].set_title("Test metrics")
+    axes[0].legend()
+    for ax, column, title in zip(
+        axes[1:],
+        ("train_time_s", "inference_ms"),
+        ("Training time (seconds)", "CPU batch-1 inference (ms/image)"),
+    ):
+        ax.bar(labels, table[column])
+        ax.set_title(title)
+    for ax in axes:
+        ax.tick_params(axis="x", labelrotation=35)
+    fig.tight_layout()
+    fig.savefig(output_dir / "comparison.png", dpi=150)
+    plt.close(fig)
+    return table
 
 
 if __name__ == "__main__":

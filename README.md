@@ -173,6 +173,15 @@ CNN extraction. Extraction time is recorded separately in the reports. The saved
 joblib files contain classifiers that accept CNN feature vectors, not image wrappers.
 The comparison in `final_submission.ipynb` joins these results to the HOG baseline.
 
+To regenerate the two Experiment 1 ROC figures, run `python experiment1_roc.py`.
+This requires the fixed test images, saved models and test prediction arrays, and the
+MobileNetV2 ImageNet weights. It checks reconstructed test labels and predictions
+against the saved runs before plotting. Each figure overlays all three models and both
+training sizes; curves and AUC are macro-averaged one-vs-rest across the 29 classes.
+Logistic regression and random forest use class probabilities; SVMs use decision scores.
+The HOG models were saved with scikit-learn 1.6.1 and the CNN-feature models with 1.9.0;
+loading models across versions is unsupported by scikit-learn, even if predictions match.
+
 
 ## Experiment 2: CNN and Transfer Learning
 

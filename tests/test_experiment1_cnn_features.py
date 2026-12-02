@@ -76,6 +76,7 @@ class CNNFeatureTests(unittest.TestCase):
                 self.assertEqual(len(result), 6)
                 self.assertEqual(sorted(result["n_train"]), [6] * 3 + [12] * 3)
                 self.assertEqual(len(pd.read_csv(output / "comparison.csv")), 6)
+                self.assertTrue((output / "comparison.png").is_file())
                 self.assertTrue((output / "cnn_features_linear_svm_full_test.json").is_file())
                 with self.assertRaises(FileExistsError):
                     experiment.run(output)
