@@ -1,9 +1,6 @@
 # Sign Language Detector
 
-Intro to ML final project. After the Oct 28 meeting the project is an **image classification comparison on the
-color [ASL Alphabet](https://www.kaggle.com/datasets/grassknoted/asl-alphabet) dataset** (87,000 images, 29 classes):
-traditional ML vs a custom CNN vs transfer learning (ResNet-style and YOLO classification), plus a live webcam demo
-that runs the winning model.
+Intro to ML final project. This project compares image classification approaches on the color [ASL Alphabet](https://www.kaggle.com/datasets/grassknoted/asl-alphabet) dataset (87,000 images, 29 classes): traditional machine learning, custom CNNs, and transfer learning using ResNet18, MobileNetV3 Small, and YOLO11n-cls. Models are evaluated using fixed dataset splits and personal ASL photos, with a live webcam demonstration using the selected YOLO model.
 
 Team: Ananyaa Sutaria, Amanda Tantalean, Divya Verma, Nancy Vutuan, Allison Tivvis
 
@@ -74,14 +71,16 @@ X_aug = augment(X_train)                 # training images only; rotate, zoom, s
 X_real, y_real = load_real_world()       # photos taken by the team (webcam-style test set)
 ```
 
-## Notebooks
+## Notebooks and Demonstration
+
 | File | Role | What |
 |---|---|---|
-| `01_data.ipynb` | 1 | Exploration, the leak, the new split, cleaning, augmentation, subsets |
-| `02_traditional_ml.ipynb` | 2 | (to come) |
-| `03_cnn.ipynb` | 3 | (to come) |
-| `04_transfer.ipynb` | 4 | (to come) |
-| `05_webcam/` | 5 | (to come) |
+| `01_data.ipynb` | 1 | Data exploration, leakage prevention, cleaning, augmentation, and dataset splits |
+| `02_traditional_ml.ipynb` | 2 | Traditional ML features, models, scoring, comparison, and error analysis |
+| `03_cnn.ipynb` | 3 | Custom CNN architectures, data variations, model evaluation, and training curves |
+| `04_transfer.ipynb` | 4 | ResNet18, MobileNetV3 Small, YOLO11n, fine-tuning, and real-world testing |
+| `webcam.py` | 5 | Live ASL recognition using the trained YOLO classification model |
+| `final_submission.ipynb` | Combined | Data analysis and traditional ML and CNN experiment comparisons |
 
 ## What is in the data work (Role 1)
 - **The old random split leaked.** Images are consecutive video frames, so near-identical frames sat in both train and test; a
@@ -230,3 +229,108 @@ To run an individual configuration, use:
 ```bash
 python experiment2.py --experiment complex_cnn_rgb64 --results-dir results/experiment2_rerun
 ```
+## Experiment 3: Transfer Learning
+
+See `04_transfer.ipynb` for model training, fine-tuning, evaluation, and real-world testing. Experiments were conducted using Google Colab with a Tesla T4 GPU.
+
+Three pretrained architectures are evaluated:
+
+- ResNet18
+- MobileNetV3 Small
+- YOLO11n-cls
+
+### ResNet18 and MobileNetV3 Small
+
+Both models use pretrained ImageNet weights with the final classification layer replaced for the 29 ASL classes. Images are resized to 224x224 and normalized using ImageNet statistics.
+
+Training is divided into two stages:
+
+- Baseline: freeze the pretrained layers and train the final classification layer for 5 epochs using Adam with a learning rate of 0.001.
+- Fine-tuning: unfreeze Layer 4 of ResNet18 or the last three feature blocks of MobileNetV3 Small, along with the classification layers, and train for 5 additional epochs with a learning rate of 0.0001.
+
+Both models use cross-entropy loss.
+
+| Model | Baseline Validation | Fine-Tuned Validation | Test Accuracy | Test F1 |
+|---|---:|---:|---:|---:|
+| ResNet18 | 76.81% | 95.46% | 93.05% | 92.96% |
+| MobileNetV3 Small | 81.00% | 92.85% | 93.16% | 93.10% |
+
+Fine-tuning improves validation accuracy for both models. MobileNetV3 Small achieves slightly higher test accuracy while requiring fewer parameters and less storage.
+
+ResNet18 reaches 100% training accuracy after fine-tuning, suggesting potential overfitting.
+
+### Data Augmentation and Real-World Testing
+
+The models are evaluated on 52 usable personal ASL photos collected by team members to measure generalization beyond the Kaggle dataset.
+
+Several preprocessing methods are compared:
+
+- Original resizing
+- Resizing with padding
+- Resizing with center cropping
+- Horizontal flipping with padding
+
+| Preprocessing | ResNet18 | MobileNetV3 Small |
+|---|---:|---:|
+| Original | 13.46% | 30.77% |
+| Padded | 21.15% | 30.77% |
+| Resize + center crop | 13.46% | 19.23% |
+| Flipped + padded | 21.15% | 26.92% |
+
+An additional MobileNetV3 Small model is trained using data augmentation.
+
+| Model | Validation Accuracy | Test Accuracy | Personal Photo Accuracy |
+|---|---:|---:|---:|
+| Original MobileNetV3 | 92.85% | 93.16% | 30.77% |
+| Augmented MobileNetV3 | 91.38% | 90.94% | 28.85% |
+
+The tested augmentation strategy does not improve generalization. Despite high accuracy on the Kaggle test set, both architectures struggle with unfamiliar signers, backgrounds, and lighting conditions.
+
+### YOLO Classification
+
+YOLO11n-cls is evaluated using both the 10,005-image training subset and the full 54,900-image training set. Both experiments use the same validation and test splits.
+
+Training settings:
+
+- Image size: 224x224
+- Epochs: 10
+- Batch size: 32
+- Random seed: 42
+- Horizontal flipping disabled
+
+YOLO achieves the highest Kaggle test accuracy among the evaluated architectures. Additional experiments investigate image padding and MediaPipe hand detection and cropping for real-world photos.
+
+The selected YOLO model is saved as `yolo_original_best.pt` and used in the live webcam demonstration.
+
+## Live Webcam Demonstration
+
+The webcam demonstration uses OpenCV, MediaPipe, and the trained YOLO11n classification model to recognize ASL hand signs.
+
+Required files:
+
+- `webcam.py`
+- `yolo_original_best.pt`
+- `hand_landmarker.task`
+
+Install the additional dependencies:
+
+```bash
+pip install ultralytics opencv-python mediapipe
+```
+
+Run the demonstration:
+
+```bash
+python webcam.py
+```
+
+Press `q` to exit the webcam.
+
+## Limitations and Future Work
+
+- The Kaggle dataset contains limited variation in signers and backgrounds.
+- High dataset accuracy does not necessarily translate to high webcam accuracy.
+- Increasing validation loss in some CNN experiments suggests overfitting.
+- Additional regularization, early stopping, and hyperparameter tuning could improve generalization.
+- A larger and more diverse real-world dataset is needed to evaluate performance across different users and environments.
+- Static image classification does not fully capture dynamic ASL letters such as J and Z.
